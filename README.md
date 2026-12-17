@@ -15,13 +15,34 @@ Com essas médias, o código percorre os pixels da imagem do Lula, priorizando o
 
 Dessa forma, os pixels do Lula são substituídos pelos pixels mais parecidos da imagem selecionada.
 
-### Dependências:
+### Como rodar
+
+Clona o projeto (ou baixa o ZIP mesmo):
 
 ```bash
-numpy
-pillow
-customtkinter
+git clone https://github.com
+cd Lula-Transform
 ```
+
+Instala as dependências:
+
+```bash
+pip install -r requirements.txt
+```
+
+Ou instala direto sem o arquivo:
+
+```bash
+pip install numpy pillow customtkinter
+```
+
+Roda o app:
+
+```bash
+python main.py
+```
+
+*(No Linux, se `python` não existir, usa `python3 main.py` e `pip3`.)*
 
 ### Exemplo:
 
