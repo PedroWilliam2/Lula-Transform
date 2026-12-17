@@ -1,7 +1,3 @@
-#Essa coisa aqui usa um bglh de estoque de pixels então não tem como um pixel da imagem selecionada ser usado no lugar de varios pixels
-#ou seja todos os pixels da imagem selecionada são usados sem repetições
-#O recorte invisivel prioriza o Lula assim se por exemplo tenho a foto de um estranho aleatorio a cara do Lula vai poder usar os pixels mais parecidos com ela ao inves da parede usar
-
 from pathlib import Path
 
 import numpy as np
@@ -24,38 +20,40 @@ PESO_COR = 1.2
 
 
 class LulaTransform:
-    def __init__(self, caminho_img):
+    def __init__(self, origem):
+        # origem: caminho do arquivo OU imagem do Pillow (ex.: o desenho feito na memória)
 
-        #carrega e força as imagens a terem o mesmo número exato de pixels no meu caso 200x200
+        # 1. Carrega e força AMBAS as imagens a terem o mesmo número exato de pixels
         largura, altura = 200, 200
         img_lula = self.carregar(CAMINHO_LULA, largura, altura)
-        img_ref = self.carregar(caminho_img, largura, altura)
+        img_ref = self.carregar(origem, largura, altura)
+        self.referencia = img_ref
 
         pixels_lula = np.array(img_lula, dtype=np.float32).reshape(-1, 3)
         pixels_ref = np.array(img_ref, dtype=np.float32).reshape(-1, 3)
         novos_pixels = np.empty_like(pixels_lula)
 
-        # separa quem o lula do fundo 
+        # 2. Recorte invisível: separa quem é Lula e quem é fundo
         mascara, prioridade = self.criar_recorte(largura, altura)
         indices_lula = np.flatnonzero(mascara)
         indices_lula = indices_lula[np.argsort(prioridade[indices_lula], kind="stable")]  # rosto e chapéu, depois corpo
         indices_fundo = np.flatnonzero(~mascara)
 
-        #o lula vai ser preenchido primeiro (lá ele) assim ele pode escolher tons mais parecidos com a pele dele e tals
+        # 3. O Lula escolhe primeiro, pegando os pixels de COR mais parecida
         usados = self.preencher_lula(pixels_lula, pixels_ref, indices_lula, novos_pixels)
 
-        # o fundo recebe o que sobrou (sobra nada) encaixado do mais escuro ao mais claro
+        # 4. O fundo recebe o que sobrou, encaixado do mais escuro ao mais claro
         sobras = pixels_ref[~usados]
         sobras = sobras[np.argsort(self.calcular_brilho(sobras))]
         ordem_fundo = indices_fundo[np.argsort(self.calcular_brilho(pixels_lula[indices_fundo]))]
         novos_pixels[ordem_fundo] = sobras
 
-        # guarda o resultado (quem usa a classe decide onde salvar)
+        # 5. Guarda o resultado (quem usa a classe decide onde salvar)
         cor_final = novos_pixels.astype(np.uint8).reshape(altura, largura, 3)
         self.resultado = Image.fromarray(cor_final)
 
     def criar_recorte(self, largura, altura):
-        #pinta cada parte com um número: 1 rosto, 2 chapéu, 3 corpo
+        # Pinta cada parte com um número: 1 rosto, 2 chapéu, 3 corpo
         mapa = Image.new("L", (largura, altura), 0)
         desenho = ImageDraw.Draw(mapa)
         for numero, contorno in ((3, CORPO), (2, CHAPEU), (1, ROSTO)):
@@ -64,7 +62,7 @@ class LulaTransform:
         partes = np.array(mapa).ravel()
         prioridade = partes.astype(np.float32)
 
-        #rosto e chapeu escolhem misturado para um não gastar os tons de pele antes do outro
+        # Rosto e chapéu escolhem misturados, para um não gastar os tons de pele antes do outro
         topo = (partes == 1) | (partes == 2)
         prioridade[topo] = 1 + np.random.default_rng(0).random(topo.sum()) * 0.5
         return partes > 0, prioridade
@@ -73,7 +71,7 @@ class LulaTransform:
         alvo = self.separar_cor(pixels_lula)
         fonte = self.separar_cor(pixels_ref)
 
-        # Agrupa cores parecidas da referência guardando a MEDIA e o ESTOQUE de cada grupo
+        # Agrupa cores parecidas da referência, guardando a MÉDIA e o ESTOQUE de cada grupo
         _, grupo = np.unique((fonte // 6).astype(np.int32), axis=0, return_inverse=True)
         grupo = grupo.ravel()
         estoque = np.bincount(grupo)
@@ -92,14 +90,18 @@ class LulaTransform:
         return usados
 
     def separar_cor(self, rgb_array):
+        # Separa brilho e cor; PESO_COR define o quanto a cor importa
         brilho = self.calcular_brilho(rgb_array)
         azul = (rgb_array[:, 2] - brilho) * 0.564 * PESO_COR
         vermelho = (rgb_array[:, 0] - brilho) * 0.713 * PESO_COR
         return np.stack([brilho, azul, vermelho], axis=1)
 
-    def carregar(self, caminho, largura, altura):
-        img = ImageOps.exif_transpose(Image.open(caminho)).convert("RGB")
+    def carregar(self, origem, largura, altura):
+        # Aceita caminho ou imagem já carregada; exif_transpose evita foto de celular deitada
+        img = origem if isinstance(origem, Image.Image) else Image.open(origem)
+        img = ImageOps.exif_transpose(img).convert("RGB")
         return img.resize((largura, altura), Image.Resampling.LANCZOS)
 
     def calcular_brilho(self, rgb_array):
+        # Calcula o brilho percebido pelo olho humano (mais fiel para ordenar claro/escuro)
         return 0.299 * rgb_array[:, 0] + 0.587 * rgb_array[:, 1] + 0.114 * rgb_array[:, 2]
