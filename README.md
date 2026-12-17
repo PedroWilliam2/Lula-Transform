@@ -20,7 +20,7 @@ Dessa forma, os pixels do Lula são substituídos pelos pixels mais parecidos da
 Clona o projeto (ou baixa o ZIP mesmo):
 
 ```bash
-git clone https://github.com
+git clone https://github.com/PedroWilliam2/Lula-Transform/
 cd Lula-Transform
 ```
 
