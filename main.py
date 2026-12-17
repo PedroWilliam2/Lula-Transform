@@ -3,6 +3,7 @@ from tkinter import filedialog, messagebox
 import customtkinter as ctk
 from PIL import Image
 
+from desenhar import Desenhar
 from lt import CAMINHO_LULA, LulaTransform
 
 TAMANHO = (260, 260)
@@ -15,9 +16,9 @@ class App(ctk.CTk):
         self.title("Lula Transform")
         self.resizable(False, False)
         self.resultado = None
+        self.ultimo_desenho = None
 
-        # lula + imagem selecionada = imagem modificada
-        #acho que representa bem a ideia doq o projeto faz
+        # Três quadros: Lula + imagem selecionada = imagem modificada
         self.quadro_lula = self.criar_quadro(0, "Lula")
         self.criar_sinal(1, "+")
         self.quadro_ref = self.criar_quadro(2, "Imagem selecionada")
@@ -29,6 +30,8 @@ class App(ctk.CTk):
 
         ctk.CTkButton(botoes, text="Selecionar imagem",
                       command=self.selecionar).pack(side="left", padx=10)
+        ctk.CTkButton(botoes, text="Desenhar imagem",
+                      command=self.desenhar).pack(side="left", padx=10)
         self.botao_salvar = ctk.CTkButton(botoes, text="Salvar resultado",
                                           command=self.salvar, state="disabled")
         self.botao_salvar.pack(side="left", padx=10)
@@ -57,16 +60,25 @@ class App(ctk.CTk):
 
     def selecionar(self):
         caminho = filedialog.askopenfilename(title="Escolha uma imagem", filetypes=TIPOS)
-        if not caminho:
-            return
+        if caminho:
+            self.processar(caminho)
+
+    def desenhar(self):
+        # Abre a janela de desenho; ao concluir, o desenho (Pillow, em memória) vai para processar()
+        Desenhar(self, ao_concluir=self.desenho_pronto, imagem_inicial=self.ultimo_desenho)
+
+    def desenho_pronto(self, imagem):
+        self.ultimo_desenho = imagem
+        self.processar(imagem)
+
+    def processar(self, origem):
         try:
-            transformacao = LulaTransform(caminho)
-            referencia = transformacao.carregar(caminho, 200, 200)
+            transformacao = LulaTransform(origem)
         except (OSError, ValueError) as erro:
             messagebox.showerror("Erro", f"Não foi possível gerar a imagem:\n{erro}")
             return
         self.resultado = transformacao.resultado
-        self.mostrar(self.quadro_ref, referencia)
+        self.mostrar(self.quadro_ref, transformacao.referencia)
         self.mostrar(self.quadro_res, self.resultado)
         self.botao_salvar.configure(state="normal")
 
