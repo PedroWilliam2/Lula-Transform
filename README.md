@@ -23,6 +23,10 @@ pillow
 customtkinter
 ```
 
+### Exemplo:
+
+![Exemplo](./exemplo1.png)
+
 ## Aviso
 
 Não é um projeto que prioriza politica eu só vi um video sobre o [obamify](https://github.com/Spu7Nix/obamify) (criado pelo Spu7Nix) e quis fazer um do Lula que é o presidente do Brasil que é o meu país.Eu não copiei o codigo do Spu7Nix (a n ser a ideia) até porque o dele é umas 10 bilhoes de vezes mais complexo usa rust e webassembly etc... o meu é só um projeto de fim de semana mas me diverti fazendo.
